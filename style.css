@@ -27,7 +27,9 @@
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html { scroll-behavior: smooth; overflow-x: hidden; scroll-padding-top: 64px; }
+html { scroll-behavior: smooth; overflow-x: hidden; scroll-padding-top: 78px; }
+/* the fixed navbar no longer holds space in the flow, so the page pays for it here */
+body { padding-top: 64px; }
 body {
   font-family: "Quicksand", "Karla", system-ui, sans-serif;
   background: var(--bg);
@@ -101,8 +103,8 @@ body.player-full .cursor-glow { visibility: hidden; animation-play-state: paused
 
 /* ---------- navbar ---------- */
 .navbar {
-  position: sticky;
-  top: 0;
+  position: fixed;
+  top: 0; left: 0; right: 0;
   z-index: 50;
   height: 64px;
   background: rgba(18, 16, 29, .88);
@@ -314,8 +316,25 @@ body.player-full .cursor-glow { visibility: hidden; animation-play-state: paused
   border: 1px solid rgba(232,195,124,.4); border-radius: 999px; padding: 5px 14px;
 }
 .price-amount { font-size: 56px; font-weight: 700; margin: 16px 0 4px; color: var(--ink); text-shadow: 0 0 34px rgba(217,139,163,.35); }
-.price-plus { color: var(--accent); }
-.price-note { color: var(--muted); font-size: 14px; }
+.price-unit { color: var(--accent); font-size: 26px; font-weight: 600; letter-spacing: .01em; }
+.terms-note { color: var(--muted); font-weight: 400; }
+.terms-foot {
+  margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line);
+  color: var(--muted); font-size: 13.5px; line-height: 1.6;
+}
+/* both of these sit beside a taller sibling in a stretch grid, which left a
+   block of empty card under the last line. size them to their content. */
+.terms-card, .faq-panel { align-self: start; }
+
+/* the card whose track is loaded, marked in place by syncCards() */
+.vcard.is-playing { border-color: var(--accent); }
+.vcard.is-playing .vcard-play { background: rgba(10,7,20,.32); }
+.vcard.is-playing .vcard-play span {
+  background: var(--accent); border-color: var(--accent); color: #1a1526;
+  transform: scale(1.06); box-shadow: 0 0 26px -4px rgba(217,139,163,.65);
+}
+.vcard.is-playing .vcard-title { color: var(--accent-hover); }
+.price-note { color: var(--muted); font-size: 14px; max-width: 26ch; margin: 0 auto; line-height: 1.5; }
 .price-mail {
   display: inline-block; margin: 14px 0 18px; padding: 9px 18px;
   border: 1px dashed var(--accent-deep); border-radius: 12px;
@@ -391,6 +410,10 @@ body.has-mini .footer { padding-bottom: 150px; }
   opacity: 0; pointer-events: none; transition: opacity .3s ease;
 }
 .player-root[data-state="full"] .player-backdrop { opacity: 1; pointer-events: auto; }
+/* while the shell is animating out the root still reads data-state="full",
+   so the backdrop needs its own way to leave. */
+.player-root.is-closing .player-backdrop { opacity: 0; pointer-events: none; }
+.player-root.is-closing .player-shell { pointer-events: none; }
 
 .player-shell {
   position: fixed; z-index: 99;
@@ -724,4 +747,41 @@ body.has-mini .footer { padding-bottom: 150px; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* ---------- how it works ---------- */
+/* Deliberately not another .card: four stacked panels in a row was the part
+   that read as monotonous. Numbers and a rule carry this one instead. */
+.steps {
+  list-style: none;
+  margin-top: 26px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 26px;
+  counter-reset: step;
+}
+.steps li {
+  position: relative;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.steps li::after {
+  content: "";
+  position: absolute; top: -1px; left: 0; width: 46px; height: 2px;
+  background: linear-gradient(90deg, var(--accent), transparent);
+}
+.step-no {
+  font-family: var(--mono, inherit);
+  font-size: 12px; font-weight: 700; letter-spacing: .18em;
+  color: var(--accent);
+}
+.steps h3 { font-size: 16px; margin: 8px 0 8px; color: var(--ink); }
+.steps p { color: var(--muted); font-size: 14px; line-height: 1.62; }
+
+/* faq reads as one long column otherwise */
+@media (min-width: 860px) {
+  .faq-list { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-content: start; }
+}
+@media (max-width: 780px) {
+  .steps { grid-template-columns: 1fr; gap: 20px; }
 }

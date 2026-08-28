@@ -3,5 +3,8 @@
   "version": "1.0.0",
   "private": true,
   "description": "Zeikou comms site — vocal covers & mixing",
-  "scripts": {}
+  "scripts": {
+    "dev": "node devserver.mjs",
+    "sync": "node scripts/sync-videos.mjs"
+  }
 }

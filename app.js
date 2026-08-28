@@ -7,6 +7,8 @@
   "use strict";
 
   const CHANNEL_URL = "https://www.youtube.com/@zeikouch";
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const prefersReducedMotion = () => reduceMotion.matches;
   const grid = document.getElementById("video-grid");
   const feedNote = document.getElementById("feed-note");
   const playbackToggle = document.getElementById("playback-toggle");
@@ -101,6 +103,7 @@
         onStateChange: (e) => {
           isPlaying = e.data === YT.PlayerState.PLAYING;
           updatePlayIcons();
+          syncCards();
           if (e.data === YT.PlayerState.ENDED) playNext();
           if (e.data === YT.PlayerState.PLAYING) duration = e.target.getDuration() || duration;
         },
@@ -318,10 +321,11 @@
     videos.forEach((v) => {
       const card = document.createElement("article");
       card.className = "vcard reveal in";
+      card.dataset.videoId = v.id;
       card.setAttribute("role", "button");
       card.tabIndex = 0;
-      const playingThis = current && current.id === v.id;
-      const icon = playingThis ? (isPlaying ? "❚❚" : "▶") : (mode === "audio" ? "♪" : "▶");
+      card.classList.toggle("is-playing", !!(current && current.id === v.id));
+      const icon = cardIcon(v);
       card.innerHTML = `
         <div class="vcard-thumb">
           <img src="${localThumb(v)}" alt="" loading="lazy"/>
@@ -337,11 +341,40 @@
         </div>`;
       const thumb = card.querySelector(".vcard-thumb img");
       if (thumb) bindThumbFallback(thumb, v);
-      const open = () => playVideo(v, "full");
+      const open = () => playVideo(v, "full", card);
       card.addEventListener("click", open);
       card.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
       grid.appendChild(card);
     });
+  }
+
+  function cardIcon(v) {
+    if (current && current.id === v.id) return isPlaying ? "❚❚" : "▶";
+    return mode === "audio" ? "♪" : "▶";
+  }
+
+  /* Repaint only what changed. render() wipes grid.innerHTML and rebuilds every
+     card, so a play or a stop looked like the page had reloaded: thumbnails
+     blinked and the reveal transition replayed on cards that never moved. */
+  function syncCards() {
+    grid.querySelectorAll(".vcard[data-video-id]").forEach((card) => {
+      const v = videos.find((x) => x.id === card.dataset.videoId);
+      if (!v) return;
+      card.classList.toggle("is-playing", !!(current && current.id === v.id));
+      const glyph = card.querySelector(".vcard-play span");
+      if (glyph) glyph.textContent = cardIcon(v);
+    });
+  }
+
+  /* The box the shell should grow out of, or shrink back into. Null when that
+     card is not on screen, which is the cue to fade in place instead. */
+  function cardRectFor(v) {
+    if (!v) return null;
+    const el = grid.querySelector('.vcard[data-video-id="' + CSS.escape(v.id) + '"] .vcard-thumb');
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    if (!r.width || r.bottom < 0 || r.top > window.innerHeight) return null;
+    return r;
   }
 
   function escapeHtml(s) {
@@ -364,10 +397,52 @@
     document.getElementById("ps-maximize").classList.toggle("is-disabled", !inMini);
   }
 
-  function setState(state) {
+  const MORPH_EASE = "cubic-bezier(.22,.61,.36,1)";
+
+  function baseTransform(state) {
+    return state === "full" ? "translate(-50%, -50%)" : "translate(0, 0)";
+  }
+
+  function clearMorph(shell, animation) {
+    if (shell.getAnimations().includes(animation)) animation.cancel();
+    shell.style.transform = "";
+    shell.style.transition = "";
+    shell.style.transformOrigin = "";
+    shell.style.opacity = "";
+  }
+
+  function inverseOf(from, to, base) {
+    const sx = to.width ? from.width / to.width : 1;
+    const sy = to.height ? from.height / to.height : 1;
+    return base + " translate(" + (from.left - to.left) + "px, " + (from.top - to.top) + "px)" +
+           " scale(" + sx + ", " + sy + ")";
+  }
+
+  function setState(state, origin) {
     const previous = root.dataset.state;
     const shell = root.querySelector(".player-shell");
-    const canMorph = shell && (previous === "full" || previous === "mini") && (state === "full" || state === "mini") && previous !== state;
+    const docked = previous === "full" || previous === "mini";
+
+    /* Opening: grow out of the card that was clicked rather than cutting in. */
+    if (shell && !docked && state === "full" && origin && !prefersReducedMotion()) {
+      shell.getAnimations().forEach((a) => a.cancel());
+      shell.style.transition = "none";
+      shell.style.transformOrigin = "0 0";
+      paintState(state);
+      const to = shell.getBoundingClientRect();
+      const base = baseTransform(state);
+      const start = inverseOf(origin, to, base);
+      shell.style.transform = start;
+      const animation = shell.animate(
+        [{ transform: start, opacity: 0.35 }, { transform: base, opacity: 1 }],
+        { duration: 460, easing: MORPH_EASE, fill: "forwards" },
+      );
+      animation.finished.catch(() => {}).finally(() => clearMorph(shell, animation));
+      return;
+    }
+
+    const canMorph = shell && docked && (state === "full" || state === "mini") &&
+      previous !== state && !prefersReducedMotion();
     if (!canMorph) {
       paintState(state);
       return;
@@ -383,7 +458,7 @@
     const dy = from.top - to.top;
     const sx = to.width ? from.width / to.width : 1;
     const sy = to.height ? from.height / to.height : 1;
-    const base = state === "full" ? "translate(-50%, -50%)" : "translate(0, 0)";
+    const base = baseTransform(state);
     const startTransform = `${base} translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`;
     const endTransform = base;
     shell.style.transform = startTransform;
@@ -391,11 +466,35 @@
       [{ transform: startTransform }, { transform: endTransform }],
       { duration: 520, easing: "cubic-bezier(.22,.61,.36,1)", fill: "forwards" },
     );
+    animation.finished.catch(() => {}).finally(() => clearMorph(shell, animation));
+  }
+
+  /* Closing: shrink back into the card it came from, or fade down in place when
+     that card is gone. paintState("closed") only runs after the shell has
+     finished moving, so the overlay never snaps out from under the pointer. */
+  function closePlayer(target) {
+    const shell = root.querySelector(".player-shell");
+    const previous = root.dataset.state;
+    if (!shell || previous === "closed" || prefersReducedMotion()) {
+      paintState("closed");
+      return;
+    }
+    const from = shell.getBoundingClientRect();
+    const base = baseTransform(previous);
+    shell.getAnimations().forEach((a) => a.cancel());
+    shell.style.transition = "none";
+    shell.style.transformOrigin = "0 0";
+    root.classList.add("is-closing");
+
+    const end = target ? inverseOf(target, from, base) : base + " scale(.94)";
+    const animation = shell.animate(
+      [{ transform: base, opacity: 1 }, { transform: end, opacity: 0 }],
+      { duration: 340, easing: "cubic-bezier(.4,0,.7,.3)", fill: "forwards" },
+    );
     animation.finished.catch(() => {}).finally(() => {
-      if (shell.getAnimations().includes(animation)) animation.cancel();
-      shell.style.transform = "";
-      shell.style.transition = "";
-      shell.style.transformOrigin = "";
+      root.classList.remove("is-closing");
+      paintState("closed");
+      clearMorph(shell, animation);
     });
   }
 
@@ -409,27 +508,30 @@
     document.title = `▶ ${v.title}`;
   }
 
-  function playVideo(v, state) {
+  function playVideo(v, state, originEl) {
     const sameVideo = current && current.id === v.id;
+    const source = originEl ? originEl.querySelector(".vcard-thumb") : null;
+    const originRect = source ? source.getBoundingClientRect() : null;
     current = v;
     applyVideoUI(v);
     if (!sameVideo) ensurePlayer(v.id);
     const newState = state || (root.dataset.state === "mini" ? "mini" : "full");
-    setState(newState);
-    render();
+    setState(newState, originRect);
+    syncCards();
   }
 
   function minimize() { if (current && root.dataset.state === "full") setState("mini"); }
   function expand() { if (current && root.dataset.state === "mini") setState("full"); }
 
   function stopAll() {
+    const target = cardRectFor(current);
     if (player && player.stopVideo) player.stopVideo();
     isPlaying = false;
     current = null;
-    setState("closed");
+    closePlayer(target);
     updatePlayIcons();
     document.title = "Zeikou · vocal covers & mixing";
-    render();
+    syncCards();
   }
 
   /* ---------------- wiring ---------------- */
@@ -470,7 +572,7 @@
     mode = mode === "audio" ? "video" : "audio";
     localStorage.setItem("zeikou-mode", mode);
     applyModeUI();
-    render();
+    syncCards();
   });
   document.querySelectorAll("[data-category]").forEach((b) => {
     b.addEventListener("click", () => {
@@ -489,7 +591,7 @@
       mode = m;
       localStorage.setItem("zeikou-mode", mode);
       applyModeUI();
-      render();
+      syncCards();
     });
   });
 

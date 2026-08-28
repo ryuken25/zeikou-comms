@@ -1,10 +1,21 @@
 // Vercel serverless: playlist RSS proxy. No DB and no YouTube API key.
 // Playlist 1 = covers, playlist 2 = mixing comms, playlist 3 = collab.
+//
+// Keep FEEDS and PRIORITY in sync with scripts/sync-videos.mjs, which writes
+// the data/videos.json the site falls back to when this handler cannot reach
+// YouTube. When the two drifted apart, the same video showed up under
+// different filters depending on whether the live feed happened to be up.
 const FEEDS = [
   { id: "PL_OfizlA86cHWo1Mg7KfLfF__irmOK7hr", category: "covers" },
   { id: "PL_OfizlA86cFuK64xrb-4I1SiOB66d0pR", category: "mixing" },
   { id: "PL_OfizlA86cGpSaDF4wmunJL8Lpz4LBeP", category: "collab" }
 ];
+
+// A video can sit in more than one playlist. Resolve by priority, never by
+// which fetch settled first: a collab that Zeikou also mixed reads as a
+// collab. Without this the winner was whichever playlist came earlier in the
+// array, which is an ordering accident, not a decision.
+const PRIORITY = { collab: 3, mixing: 2, covers: 1 };
 
 function decode(s) {
   return String(s)
@@ -45,7 +56,10 @@ export default async function handler(_req, res) {
       } finally { clearTimeout(timer); }
     }));
     const unique = new Map();
-    results.flat().forEach((v) => { if (!unique.has(v.id)) unique.set(v.id, v); });
+    results.flat().forEach((v) => {
+      const seen = unique.get(v.id);
+      if (!seen || PRIORITY[v.category] > PRIORITY[seen.category]) unique.set(v.id, v);
+    });
     const videos = [...unique.values()].sort((a, b) => String(b.published).localeCompare(String(a.published)));
     if (!videos.length) throw new Error("empty playlist feeds");
     return res.status(200).json({ live: true, source: "playlist-rss", videos });
@@ -54,5 +68,6 @@ export default async function handler(_req, res) {
   }
 }
 
-// playlist categories are intentionally explicit so new uploads land in the right filter.
-// playlist 1 COVERS + playlist 3 COLLABS => covers; playlist 2 MIX COMMS => mixing.
+// Categories come straight from playlist membership, so a new upload lands in
+// the right filter as soon as it is added to a playlist. Nothing is inferred
+// from the title.
