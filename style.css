@@ -772,43 +772,10 @@ body.has-mini .footer { padding-bottom: 150px; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
-/* ---------- how it works ---------- */
-/* Deliberately not another .card: four stacked panels in a row was the part
-   that read as monotonous. Numbers and a rule carry this one instead. */
-.steps {
-  list-style: none;
-  margin-top: 26px;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 26px;
-  counter-reset: step;
-}
-.steps li {
-  position: relative;
-  padding-top: 20px;
-  border-top: 1px solid var(--line);
-}
-.steps li::after {
-  content: "";
-  position: absolute; top: -1px; left: 0; width: 46px; height: 2px;
-  background: linear-gradient(90deg, var(--accent), transparent);
-}
-.step-no {
-  font-family: var(--mono, inherit);
-  font-size: 12px; font-weight: 700; letter-spacing: .18em;
-  color: var(--accent);
-}
-.steps h3 { font-size: 16px; margin: 8px 0 8px; color: var(--ink); }
-.steps p { color: var(--muted); font-size: 14px; line-height: 1.62; }
-
 /* faq reads as one long column otherwise */
 @media (min-width: 860px) {
   .faq-list { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-content: start; }
 }
-@media (max-width: 780px) {
-  .steps { grid-template-columns: 1fr; gap: 20px; }
-}
-
 /* ---------- spacing between the hero and the first section ---------- */
 /* .section carries 46px of top padding so sections breathe apart. Straight
    under the hero that stacked with the hero's own bottom padding and left a
@@ -851,7 +818,6 @@ main > .section:first-child { padding-top: 22px; }
   .price-card { padding: 28px 20px 24px; }
   .price-amount { font-size: 52px; }
   .price-unit { font-size: 18px; }
-  .steps { gap: 22px; }
 
   /* the aurora blob was the one element wider than the viewport */
   .aurora { inset: -20% 0; }
