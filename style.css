@@ -95,7 +95,6 @@ body.player-full .cursor-glow { visibility: hidden; animation-play-state: paused
   .aurora { filter: blur(42px); opacity: .34; }
   .hero-ring { animation-duration: 38s; }
   .hero-avatar, .final-avatar { animation: none; }
-  .price-card::before { animation: none; }
   .vcard-thumb img { transition: none; }
   .vcard::after { display: none; }
   .reveal { transition-duration: .38s; }
@@ -143,7 +142,7 @@ body.player-full .cursor-glow { visibility: hidden; animation-play-state: paused
 .nav-cta:hover { background: var(--accent-hover); transform: translateY(-1px); }
 
 /* ---------- hero ---------- */
-.hero { position: relative; z-index: 2; padding: 76px 22px 56px; }
+.hero { position: relative; z-index: 2; padding: 76px 22px 26px; }
 .hero-inner { max-width: 1080px; margin: 0 auto; display: flex; align-items: center; gap: 48px; flex-wrap: wrap; }
 .hero-avatar-wrap { position: relative; flex: 0 0 auto; }
 .hero-avatar {
@@ -303,20 +302,42 @@ body.player-full .cursor-glow { visibility: hidden; animation-play-state: paused
 /* ---------- mixing / pricing ---------- */
 .price-row { display: grid; grid-template-columns: minmax(260px, 380px) 1fr; gap: 18px; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-card); padding: 26px; }
-.price-card { text-align: center; background: linear-gradient(170deg, var(--card), #2a2145); position: relative; overflow: hidden; }
+/* The card used to carry a conic-gradient sweep on a 9s rotation. It read as
+   cheap, and with the animation disabled on touch it froze into a stray
+   diagonal band across the middle. Everything below is static: one lit edge,
+   one soft pool of light behind the number, and a warmer border. */
+.price-card {
+  text-align: center; position: relative; overflow: hidden;
+  padding: 34px 26px 30px;
+  background:
+    radial-gradient(115% 72% at 50% -8%, rgba(232,195,124,.14), transparent 60%),
+    linear-gradient(168deg, #262040, #191531);
+  border-color: rgba(232,195,124,.24);
+  box-shadow:
+    0 30px 70px -38px rgba(0,0,0,.9),
+    inset 0 1px 0 rgba(255,255,255,.055);
+}
 .price-card::before {
-  content: ""; position: absolute; inset: -40%; z-index: 0;
-  background: conic-gradient(from 0deg, transparent 70%, rgba(232,195,124,.14), transparent 82%);
-  animation: spin 9s linear infinite;
+  content: ""; position: absolute; top: 0; left: 12%; right: 12%; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(232,195,124,.7), transparent);
 }
 .price-card > * { position: relative; z-index: 1; }
 .price-badge {
-  display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .14em;
-  text-transform: uppercase; color: var(--gold);
-  border: 1px solid rgba(232,195,124,.4); border-radius: 999px; padding: 5px 14px;
+  display: inline-block; font-size: 10.5px; font-weight: 600; letter-spacing: .22em;
+  text-transform: uppercase; color: rgba(232,195,124,.9);
+  border: 1px solid rgba(232,195,124,.26); border-radius: 999px; padding: 6px 16px;
+  background: rgba(232,195,124,.05);
 }
-.price-amount { font-size: 56px; font-weight: 700; margin: 16px 0 4px; color: var(--ink); text-shadow: 0 0 34px rgba(217,139,163,.35); }
-.price-unit { color: var(--accent); font-size: 26px; font-weight: 600; letter-spacing: .01em; }
+.price-amount {
+  margin: 22px 0 10px; display: flex; align-items: baseline; justify-content: center; gap: 2px;
+  font-size: 62px; font-weight: 700; letter-spacing: -.025em; line-height: 1;
+}
+.price-figure {
+  background: linear-gradient(176deg, #ffffff 26%, #f0dcc0 58%, #d5ad6f 100%);
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent; -webkit-text-fill-color: transparent;
+}
+.price-unit { color: var(--gold); font-size: 21px; font-weight: 500; letter-spacing: .02em; opacity: .85; }
 .terms-note { color: var(--muted); font-weight: 400; }
 .terms-foot {
   margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line);
@@ -334,7 +355,9 @@ body.player-full .cursor-glow { visibility: hidden; animation-play-state: paused
   transform: scale(1.06); box-shadow: 0 0 26px -4px rgba(217,139,163,.65);
 }
 .vcard.is-playing .vcard-title { color: var(--accent-hover); }
-.price-note { color: var(--muted); font-size: 14px; max-width: 26ch; margin: 0 auto; line-height: 1.5; }
+.price-note { color: var(--muted); font-size: 13.5px; max-width: 26ch; margin: 0 auto 22px; line-height: 1.6; }
+.price-card .price-mail { margin-top: 0; }
+.price-card .btn-block { margin-top: 14px; }
 .price-mail {
   display: inline-block; margin: 14px 0 18px; padding: 9px 18px;
   border: 1px dashed var(--accent-deep); border-radius: 12px;
@@ -711,7 +734,7 @@ body.has-mini .footer { padding-bottom: 150px; }
 /* ---------- wide desktop composition ---------- */
 @media (min-width: 900px) {
   .nav-inner, .hero-inner { max-width: 1180px; }
-  .hero { padding-top: 88px; padding-bottom: 70px; }
+  .hero { padding-top: 88px; padding-bottom: 34px; }
   .hero-inner { gap: 72px; }
   .hero-avatar { width: 242px; height: 242px; }
 
@@ -784,4 +807,59 @@ body.has-mini .footer { padding-bottom: 150px; }
 }
 @media (max-width: 780px) {
   .steps { grid-template-columns: 1fr; gap: 20px; }
+}
+
+/* ---------- spacing between the hero and the first section ---------- */
+/* .section carries 46px of top padding so sections breathe apart. Straight
+   under the hero that stacked with the hero's own bottom padding and left a
+   dead band with nothing in it. */
+main > .section:first-child { padding-top: 22px; }
+
+/* ---------- mini player: the whole thing is the expand button ---------- */
+.ps-mini-hit { display: none; }
+.player-root[data-state="mini"] .ps-mini-hit {
+  display: block; position: absolute; inset: 0; z-index: 3;
+  border: 0; padding: 0; background: transparent; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.player-root[data-state="mini"] .ps-mini-hit:hover { background: rgba(217,139,163,.10); }
+.player-root[data-state="mini"] .ps-mini-hit:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: -2px;
+}
+.player-root[data-state="mini"] .ps-minibar { cursor: pointer; }
+.ps-mini-controls { cursor: default; }
+
+/* ---------- mobile ---------- */
+@media (max-width: 760px) {
+  /* the hero read as left-aligned text floating beside a centred avatar */
+  .hero { padding-bottom: 14px; }
+  .hero-inner { flex-direction: column; text-align: center; gap: 22px; }
+  .hero-avatar-wrap { align-self: center; }
+  .hero-text { min-width: 0; width: 100%; }
+  .hero-actions { justify-content: center; }
+
+  /* one wide primary, then the two channel links splitting a row evenly,
+     instead of 2 + 1 with an orphan */
+  .hero-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .hero-actions .btn-primary { grid-column: 1 / -1; }
+  .hero-actions .btn { justify-content: center; }
+
+  main > .section:first-child { padding-top: 10px; }
+  .section { padding-top: 34px; }
+  .section-head { margin-bottom: 16px; }
+
+  .price-card { padding: 28px 20px 24px; }
+  .price-amount { font-size: 52px; }
+  .price-unit { font-size: 18px; }
+  .steps { gap: 22px; }
+
+  /* the aurora blob was the one element wider than the viewport */
+  .aurora { inset: -20% 0; }
+}
+
+@media (max-width: 420px) {
+  .hero-name { font-size: 42px; }
+  .hero-avatar, .hero-avatar-wrap img { width: 148px; height: 148px; }
+  .price-amount { font-size: 46px; }
+  .section-title { font-size: 26px; }
 }

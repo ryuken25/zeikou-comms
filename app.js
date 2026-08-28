@@ -545,6 +545,14 @@
   document.getElementById("pm-play").addEventListener("click", togglePlay);
   document.getElementById("pm-next").addEventListener("click", playNext);
   miniInfo.addEventListener("click", expand);
+  /* Tapping the mini player anywhere expands it. The transport buttons sit
+     inside the same bar, so they have to keep their own clicks. */
+  const miniHit = document.getElementById("ps-mini-hit");
+  if (miniHit) miniHit.addEventListener("click", expand);
+  document.querySelector(".ps-minibar").addEventListener("click", (e) => {
+    if (e.target.closest(".ps-mini-controls")) return;
+    expand();
+  });
   backdrop.addEventListener("click", minimize);
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && root.dataset.state === "full") minimize();
