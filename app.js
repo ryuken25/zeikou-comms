@@ -624,11 +624,99 @@
     window.location.href = `mailto:zeikou.uta@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   });
 
-  document.querySelectorAll("[data-open-request]").forEach((b) => {
-    b.addEventListener("click", () => {
-      document.getElementById("request").scrollIntoView({ behavior: "smooth" });
-    });
+  /* ---------------- request dialog ----------------
+     Openers carry data-open-request="open" or "toggle"; anything with
+     data-close-request dismisses. Escape is handled in the capture phase and
+     stops there while the dialog is up, so it never also reaches the player's
+     own Escape handler. */
+  const reqRoot = document.getElementById("request-modal");
+  const reqCard = reqRoot ? reqRoot.querySelector(".req-card") : null;
+  let reqOpen = false;
+  let lastFocus = null;
+
+  function paintRequest(animate) {
+    if (!reqRoot) return;
+    reqRoot.hidden = !reqOpen;
+    reqRoot.dataset.open = reqOpen ? "1" : "0";
+    document.body.classList.toggle("has-dialog", reqOpen);
+    reqRoot.style.animation = "none";
+    if (reqCard) reqCard.style.animation = "none";
+    if (!reqOpen || !animate || prefersReducedMotion()) return;
+    void reqRoot.offsetWidth;
+    reqRoot.style.animation = "modal-fade .28s ease";
+    if (reqCard) reqCard.style.animation = "modal-rise .5s cubic-bezier(.16,1,.3,1)";
+  }
+
+  function openRequest() {
+    if (reqOpen) return;
+    lastFocus = document.activeElement;
+    reqOpen = true;
+    paintRequest(true);
+    const first = reqRoot && reqRoot.querySelector("input, textarea");
+    if (first) first.focus({ preventScroll: true });
+  }
+  function closeRequest() {
+    if (!reqOpen) return;
+    reqOpen = false;
+    paintRequest(true);
+    if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
+    lastFocus = null;
+  }
+
+  document.addEventListener("click", (e) => {
+    const opener = e.target.closest("[data-open-request]");
+    if (opener) {
+      e.preventDefault();
+      if (opener.getAttribute("data-open-request") === "toggle" && reqOpen) closeRequest();
+      else openRequest();
+      return;
+    }
+    if (e.target.closest("[data-close-request]")) { e.preventDefault(); closeRequest(); }
   });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && reqOpen) { e.stopPropagation(); closeRequest(); }
+  }, true);
+  paintRequest(false);
+
+  /* ---------------- faq accordion ----------------
+     One panel open at a time. The details stay open and data-open drives the
+     CSS, so the height tween runs on grid-template-rows with no measuring.
+     gsap only adds a ping-pong accent and every tween lands back on the
+     resting value, so the panel reads correctly with or without it. */
+  const faqRoot = document.getElementById("faq-list");
+  if (faqRoot) {
+    const items = Array.prototype.slice.call(faqRoot.querySelectorAll(".faq-item"));
+    items.forEach((d) => {
+      d.open = true;
+      d.dataset.open = "false";
+      const summary = d.querySelector("summary");
+      if (summary) summary.setAttribute("aria-expanded", "false");
+    });
+
+    const paintFaq = (d, open) => {
+      d.open = true;
+      d.dataset.open = open ? "true" : "false";
+      const summary = d.querySelector("summary");
+      if (summary) summary.setAttribute("aria-expanded", open ? "true" : "false");
+      const g = window.gsap;
+      if (!open || !g || prefersReducedMotion()) return;
+      const label = d.querySelector(".faq-label");
+      const rail = d.querySelector(".faq-rail");
+      if (label) g.to(label, { x: 5, duration: 0.22, repeat: 1, yoyo: true, ease: "sine.inOut", overwrite: true });
+      if (rail) g.to(rail, { opacity: 0.45, duration: 0.28, repeat: 1, yoyo: true, ease: "sine.inOut", overwrite: true });
+    };
+
+    faqRoot.addEventListener("click", (e) => {
+      const summary = e.target.closest("summary");
+      if (!summary || !faqRoot.contains(summary)) return;
+      e.preventDefault();
+      const d = summary.closest(".faq-item");
+      if (!d) return;
+      const willOpen = d.dataset.open !== "true";
+      items.forEach((o) => { if (o !== d && o.dataset.open === "true") paintFaq(o, false); });
+      paintFaq(d, willOpen);
+    });
+  }
 
   /* ---------------- scroll reveal ---------------- */
   const io = new IntersectionObserver((entries) => {

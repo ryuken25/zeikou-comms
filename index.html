@@ -32,7 +32,7 @@
       <a href="#covers">covers</a>
       <a href="#mixing">mixing</a>
       <a href="#faq">faq</a>
-      <a href="#request" class="nav-cta">request a mix</a>
+      <button type="button" class="nav-cta" data-open-request="toggle" aria-haspopup="dialog">request a mix</button>
     </div>
   </div>
 </nav>
@@ -50,7 +50,7 @@
       <p class="hero-tag">you can call me Kou. 歌うのが好きです</p>
       <p class="hero-sub">jpop, vocaloid and anisong covers</p>
       <div class="hero-actions">
-        <button class="btn btn-primary" data-open-request>request a mix</button>
+        <button class="btn btn-primary" data-open-request="open">request a mix</button>
         <a class="btn btn-ghost" href="https://www.youtube.com/@zeikouch" target="_blank" rel="noopener">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.58 7.19a2.5 2.5 0 0 0-1.76-1.77C18.25 5 12 5 12 5s-6.25 0-7.82.42A2.5 2.5 0 0 0 2.42 7.2 26.2 26.2 0 0 0 2 12a26.2 26.2 0 0 0 .42 4.81 2.5 2.5 0 0 0 1.76 1.77C5.75 19 12 19 12 19s6.25 0 7.82-.42a2.5 2.5 0 0 0 1.76-1.77A26.2 26.2 0 0 0 22 12a26.2 26.2 0 0 0-.42-4.81ZM10 15.2V8.8L15.5 12 10 15.2Z"/></svg>
           youtube
@@ -98,7 +98,7 @@
         <p class="price-amount"><span class="price-figure">150k</span><span class="price-unit">/solo</span></p>
         <p class="price-note">one voice, one track. duets and group songs are quoted per song.</p>
         <a class="price-mail" href="mailto:zeikou.uta@gmail.com">zeikou.uta@gmail.com</a>
-        <button class="btn btn-primary btn-block" data-open-request>open a request</button>
+        <button class="btn btn-primary btn-block" data-open-request="open">open a request</button>
       </div>
       <div class="card terms-card reveal">
         <h3 class="mini-title">the usual stuff</h3>
@@ -113,47 +113,62 @@
     </div>
   </section>
 
-  <section class="section" id="request">
-    <div class="section-head reveal">
-      <h2 class="section-title">request a mix</h2>
-    </div>
-    <form class="card request-form reveal" id="request-form">
-      <label class="field">
-        <span>name</span>
-        <input name="name" type="text" placeholder="your name" required/>
-      </label>
-      <label class="field">
-        <span>contact (email / X / discord)</span>
-        <input name="contact" type="text" placeholder="you@email.com / @handle" required/>
-      </label>
-      <label class="field">
-        <span>deadline</span>
-        <input name="deadline" type="text" placeholder="e.g. 2 weeks, or flexible"/>
-      </label>
-      <label class="field">
-        <span>reference links</span>
-        <input name="refs" type="text" placeholder="instrumental / raw vocal / mood refs…"/>
-      </label>
-      <label class="field">
-        <span>tell the idea</span>
-        <textarea name="brief" rows="4" placeholder="song title, vibe, anything important…" required></textarea>
-      </label>
-      <button class="btn btn-primary btn-block" type="submit">send via email</button>
-      <p class="form-note">or mail directly: <a href="mailto:zeikou.uta@gmail.com">zeikou.uta@gmail.com</a> · replies in 1-2 days</p>
-    </form>
-  </section>
-
   <section class="section" id="faq">
     <div class="section-head reveal">
       <h2 class="section-title">faq</h2>
     </div>
     <div class="card faq-panel reveal">
-      <div class="faq-list">
-        <details class="faq-item"><summary>do you only mix covers?</summary><p>mostly covers, yeah. originals are fine too. send it over if you are not sure whether it fits.</p></details>
-        <details class="faq-item"><summary>how long does it take?</summary><p>a few days to a week, depending on the queue. if you have a hard date, say so in the first message and i will tell you straight away whether it is doable.</p></details>
-        <details class="faq-item"><summary>payment?</summary><p>150k for a solo track, paid up front. duets and group songs depend on how many voices there are, so ask.</p></details>
-        <details class="faq-item"><summary>what if i do not like the mix?</summary><p>that is what the rough is for. revisions happen over dm and there is no counter on them, within reason.</p></details>
-        <details class="faq-item"><summary>can i use your cover audio?</summary><p>ask first. credit me where you post it.</p></details>
+      <div class="faq-list" id="faq-list">
+        <details class="faq-item" data-open="false">
+          <summary>
+            <span class="faq-rail" aria-hidden="true"></span>
+            <span class="faq-marker" aria-hidden="true">✦</span>
+            <span class="faq-label">do you only mix covers?</span>
+          </summary>
+          <div class="faq-body">
+            <div><p>mostly covers, yeah. originals are fine too. send it over if you are not sure whether it fits.</p></div>
+          </div>
+        </details>
+        <details class="faq-item" data-open="false">
+          <summary>
+            <span class="faq-rail" aria-hidden="true"></span>
+            <span class="faq-marker" aria-hidden="true">✦</span>
+            <span class="faq-label">how long does it take?</span>
+          </summary>
+          <div class="faq-body">
+            <div><p>a few days to a week, depending on the queue. if you have a hard date, say so in the first message and i will tell you straight away whether it is doable.</p></div>
+          </div>
+        </details>
+        <details class="faq-item" data-open="false">
+          <summary>
+            <span class="faq-rail" aria-hidden="true"></span>
+            <span class="faq-marker" aria-hidden="true">✦</span>
+            <span class="faq-label">payment?</span>
+          </summary>
+          <div class="faq-body">
+            <div><p>150k for a solo track, paid up front. duets and group songs depend on how many voices there are, so ask.</p></div>
+          </div>
+        </details>
+        <details class="faq-item" data-open="false">
+          <summary>
+            <span class="faq-rail" aria-hidden="true"></span>
+            <span class="faq-marker" aria-hidden="true">✦</span>
+            <span class="faq-label">what if i do not like the mix?</span>
+          </summary>
+          <div class="faq-body">
+            <div><p>that is what the rough is for. revisions happen over dm and there is no counter on them, within reason.</p></div>
+          </div>
+        </details>
+        <details class="faq-item" data-open="false">
+          <summary>
+            <span class="faq-rail" aria-hidden="true"></span>
+            <span class="faq-marker" aria-hidden="true">✦</span>
+            <span class="faq-label">can i use your cover audio?</span>
+          </summary>
+          <div class="faq-body">
+            <div><p>ask first. credit me where you post it.</p></div>
+          </div>
+        </details>
       </div>
     </div>
   </section>
@@ -163,7 +178,7 @@
     <h2 class="final-title">got a track sitting unfinished?</h2>
     <p class="final-sub">send it over with a rough idea of what you want. i read every message and answer in a day or two.</p>
     <div class="hero-actions final-actions">
-      <button class="btn btn-primary" data-open-request>request a mix</button>
+      <button class="btn btn-primary" data-open-request="open">request a mix</button>
     </div>
   </section>
 </main>
@@ -257,6 +272,43 @@
   </div>
 </div>
 
+<!-- request a mix: a dialog, not a section. Opened from the navbar, the hero,
+     the price card and the closing block. -->
+<div class="req" id="request-modal" hidden>
+  <div class="req-backdrop" data-close-request></div>
+  <div class="req-card" role="dialog" aria-modal="true" aria-labelledby="req-title">
+    <div class="req-head">
+      <p class="req-title" id="req-title">request a mix</p>
+      <button type="button" class="req-close" aria-label="close" data-close-request>✕</button>
+    </div>
+    <form class="request-form" id="request-form">
+      <label class="field">
+        <span>name</span>
+        <input name="name" type="text" placeholder="your name" required/>
+      </label>
+      <label class="field">
+        <span>contact (email / X / discord)</span>
+        <input name="contact" type="text" placeholder="you@email.com / @handle" required/>
+      </label>
+      <label class="field">
+        <span>deadline</span>
+        <input name="deadline" type="text" placeholder="e.g. 2 weeks, or flexible"/>
+      </label>
+      <label class="field">
+        <span>reference links</span>
+        <input name="refs" type="text" placeholder="instrumental / raw vocal / mood refs…"/>
+      </label>
+      <label class="field field-wide">
+        <span>tell the idea</span>
+        <textarea name="brief" rows="4" placeholder="song title, vibe, anything important…" required></textarea>
+      </label>
+      <button class="btn btn-primary btn-block" type="submit">send via email</button>
+      <p class="form-note">or mail directly: <a href="mailto:zeikou.uta@gmail.com">zeikou.uta@gmail.com</a> · replies in 1-2 days</p>
+    </form>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>
