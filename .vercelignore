@@ -1,9 +1,0 @@
-# Without this file the CLI falls back to .gitignore, which lists vercel.json.
-# That would ship the site without cleanUrls or the asset cache headers.
-node_modules
-.vercel
-.git
-.DS_Store
-scrape
-scripts
-devserver.mjs
