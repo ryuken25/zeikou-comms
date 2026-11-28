@@ -12,7 +12,7 @@ export default function Faq({ items }: { items: { q: L; a: L }[] }) {
         return (
           <div className="qa-item" data-open={on ? '1' : '0'} key={i}>
             <button type="button" className="qa-q" aria-expanded={on} aria-controls={`qa-${i}`} onClick={() => setOpen(on ? -1 : i)}>
-              <span className="n mono">{String(i + 1).padStart(2, '0')}</span>
+              <span className="n" aria-hidden="true">✦</span>
               <span><T v={it.q} /></span>
               <span className="pm" aria-hidden="true" />
             </button>

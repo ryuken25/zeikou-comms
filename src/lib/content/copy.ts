@@ -85,6 +85,8 @@ export const COPY = {
   ),
   'mixing.cta': l('open a request', '依頼する', 'mulai pesan'),
   'mixing.mail': l('or just email', 'メールでもどうぞ', 'atau email aja'),
+  'mixing.listen': l('hear a few mixes', 'ミックスした曲を聴く', 'dengerin hasil mixingnya'),
+  'mixing.desk': l('go on, push the faders', 'フェーダー、動かしてみて', 'coba geser fadernya'),
 
   'faq.title': l('before you ask', 'よくある質問', 'sebelum nanya'),
   'faq.sub': l('the things people ask before sending a file.', '依頼の前によく聞かれること。', 'hal yang sering ditanya sebelum kirim file.'),

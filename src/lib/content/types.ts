@@ -4,7 +4,7 @@ import { COPY, COPY_KEYS, DEFAULT_FAQ, DEFAULT_INCLUDED, type CopyKey, type L } 
 export const CATEGORIES = ['covers', 'collab', 'mixing'] as const;
 export type Category = (typeof CATEGORIES)[number];
 
-export const SECTION_IDS = ['works', 'mixing', 'faq', 'cta'] as const;
+export const SECTION_IDS = ['works', 'faq', 'mixing', 'cta'] as const;
 export type SectionId = (typeof SECTION_IDS)[number];
 export const SECTION_LABEL: Record<SectionId, string> = {
   works: 'Daftar lagu (cover / kolab / mixing)',

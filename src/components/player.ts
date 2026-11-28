@@ -69,17 +69,20 @@ export class PlayerShell {
     const vw = document.documentElement.clientWidth;
     const vh = window.innerHeight;
     if (state === 'full') {
-      const pad = vw < 640 ? 12 : 28;
-      const ctl = vw < 720 ? 138 : 136;
-      let w = Math.min(1080, vw - pad * 2);
+      // Leave real breathing room around the card and keep it dead centre.
+      const padX = vw < 640 ? 12 : Math.max(32, vw * 0.07);
+      const padY = vw < 640 ? 16 : Math.max(28, vh * 0.08);
+      const ctl = vw < 720 ? 150 : 112;
+      let w = Math.min(1000, vw - padX * 2);
       let vhVid = (w * 9) / 16;
-      if (vhVid + ctl > vh - pad * 2) {
-        vhVid = Math.max(140, vh - pad * 2 - ctl);
-        w = (vhVid * 16) / 9;
+      if (vhVid + ctl > vh - padY * 2) {
+        vhVid = Math.max(140, vh - padY * 2 - ctl);
+        w = Math.min(w, (vhVid * 16) / 9);
+        vhVid = (w * 9) / 16;
       }
       const h = vhVid + ctl;
       const x = (vw - w) / 2;
-      const y = Math.max(pad, (vh - h) / 2);
+      const y = Math.max(12, (vh - h) / 2);
       return {
         panel: { x, y, w, h },
         video: { x, y, w, h: vhVid },

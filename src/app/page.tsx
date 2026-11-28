@@ -9,6 +9,7 @@ import NavTools from '@/components/NavTools';
 import Music from '@/components/Music';
 import Faq from '@/components/Faq';
 import RequestDialog from '@/components/RequestDialog';
+import MixDesk from '@/components/MixDesk';
 
 export const revalidate = 600;
 
@@ -40,7 +41,7 @@ export default async function Home() {
   const channel = content.links.find((x) => x.icon === 'youtube')?.url || 'https://www.youtube.com/@zeikouch';
   const visible = content.sections.order.filter((s) => !content.sections.hidden.includes(s));
   const latest = tracks.find((x) => x.category === 'covers' && x.videoId) ?? tracks.find((x) => x.videoId);
-  const num = (s: SectionId) => String(visible.indexOf(s) + 1).padStart(2, '0');
+  const mixes = tracks.filter((x) => x.category === 'mixing' && x.videoId).slice(0, 3);
 
   const sections: Record<SectionId, JSX.Element> = {
     works: (
@@ -50,7 +51,6 @@ export default async function Home() {
             tracks={tracks}
             live={live}
             channel={channel}
-            num={num('works')}
             labels={{
               title: t['works.title'], sub: t['works.sub'], covers: t['works.tab.covers'], collab: t['works.tab.collab'],
               mixing: t['works.tab.mixing'], empty: t['works.empty'], openChannel: t['works.openChannel'], feedDown: t['works.feedDown'],
@@ -66,7 +66,6 @@ export default async function Home() {
         <div className="wrap">
           <div className="head">
             <div>
-              <p className="head-num mono">{num('mixing')}</p>
               <h2><T v={t['mixing.title']} /></h2>
               <p><T v={t['mixing.sub']} /></p>
             </div>
@@ -74,7 +73,7 @@ export default async function Home() {
           <div className="rate">
             <div className="rate-left">
               <span className="rate-badge mono"><T v={t['mixing.badge']} /></span>
-              <p className="price"><T v={t['mixing.price']} /> <small><T v={t['mixing.unit']} /></small></p>
+              <p className="price"><span className="price-fig"><T v={t['mixing.price']} /></span> <small><T v={t['mixing.unit']} /></small></p>
               <p className="rate-note"><T v={t['mixing.note']} /></p>
               <button type="button" className="btn btn-primary" data-open-request><T v={t['mixing.cta']} /></button>
               <span className="rate-mail"><T v={t['mixing.mail']} />: <a href={`mailto:${p.email}`}>{p.email}</a></span>
@@ -89,6 +88,27 @@ export default async function Home() {
                 <T v={t['mixing.excluded']} />
               </div>
             </div>
+            <div className="rate-desk">
+              <p className="rate-label mono"><T v={t['mixing.desk']} /></p>
+              <MixDesk />
+            </div>
+            {mixes.length ? (
+              <div className="rate-mixes">
+                <p className="rate-label mono"><T v={t['mixing.listen']} /></p>
+                <div className="mixes">
+                  {mixes.map((m) => (
+                    <button key={m.key} type="button" className="mix" data-play={m.key}>
+                      <img src={`https://i.ytimg.com/vi_webp/${m.videoId}/mqdefault.webp`} alt="" width={320} height={180} loading="lazy" decoding="async" />
+                      <span className="mix-text">
+                        <b>{m.title}</b>
+                        {m.credit ? <small>{m.credit}</small> : null}
+                      </span>
+                      <span className="mix-play" aria-hidden="true"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M5.2 3.05v9.9c0 .55.6.88 1.05.6l7.2-4.95a.72.72 0 0 0 0-1.2l-7.2-4.95a.72.72 0 0 0-1.05.6z" /></svg></span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
           </div>
         </div>
       </section>
@@ -98,7 +118,6 @@ export default async function Home() {
         <div className="wrap faq">
           <div className="head">
             <div>
-              <p className="head-num mono">{num('faq')}</p>
               <h2><T v={t['faq.title']} /></h2>
               <p><T v={t['faq.sub']} /></p>
             </div>
@@ -119,7 +138,8 @@ export default async function Home() {
     ),
   };
 
-  const navTargets: [SectionId, CopyKey][] = [['works', 'nav.works'], ['mixing', 'nav.mixing'], ['faq', 'nav.faq']];
+  const navKey: Partial<Record<SectionId, CopyKey>> = { works: 'nav.works', mixing: 'nav.mixing', faq: 'nav.faq' };
+  const navTargets = visible.flatMap((s) => (navKey[s] ? [[s, navKey[s]] as [SectionId, CopyKey]] : []));
 
   return (
     <>
@@ -187,6 +207,24 @@ export default async function Home() {
             </div>
           </div>
         </header>
+
+        {tracks.some((x) => x.videoId) ? (
+          <div className="ticker" aria-label="songs">
+            <div className="ticker-track">
+              {[0, 1].map((dup) => (
+                <div className="ticker-run" key={dup} aria-hidden={dup === 1 ? true : undefined}>
+                  {tracks.filter((x) => x.videoId).map((x) => (
+                    <button key={x.key} type="button" className="tick" data-play={x.key} tabIndex={dup ? -1 : 0}>
+                      <span className="tick-dot" aria-hidden="true">✦</span>
+                      {x.title}
+                      {x.credit ? <em>{x.category === 'mixing' ? ' · mix' : ` · w/ ${x.credit}`}</em> : null}
+                    </button>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : null}
 
         {visible.map((s) => sections[s])}
       </main>

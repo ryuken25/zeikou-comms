@@ -66,7 +66,7 @@ function loadYT(): Promise<void> {
   return ytLoading;
 }
 
-export default function Music({ tracks, live, channel, labels: t, num }: { tracks: Track[]; live: boolean; channel: string; labels: Labels; num: string }) {
+export default function Music({ tracks, live, channel, labels: t }: { tracks: Track[]; live: boolean; channel: string; labels: Labels }) {
   const [cat, setCat] = useState<Category>('covers');
   const [shown, setShown] = useState<Category>('covers');
   const [current, setCurrent] = useState<Track | null>(null);
@@ -196,7 +196,7 @@ export default function Music({ tracks, live, channel, labels: t, num }: { track
       frameRef.current.appendChild(holder);
       yt.current = new window.YT.Player(holder, {
         videoId: pendingId.current,
-        playerVars: { autoplay: 1, playsinline: 1, rel: 0, modestbranding: 1 },
+        playerVars: { autoplay: 1, playsinline: 1, rel: 0, modestbranding: 1, controls: 0, iv_load_policy: 3, fs: 0, disablekb: 1 },
         events: {
           onReady: (e: { target: YTPlayer }) => {
             e.target.playVideo();
@@ -260,6 +260,8 @@ export default function Music({ tracks, live, channel, labels: t, num }: { track
       const tr = playable.find((x) => x.key === el.dataset.play);
       if (!tr) return;
       e.preventDefault();
+      const own = rectOf(el.querySelector('img'));
+      if (own) return play(tr, own);
       const deck = rectOf(document.querySelector('[data-deck] .sleeve'));
       const origin = deck ? { x: deck.x, y: deck.y + (deck.h - (deck.w * 9) / 16) / 2, w: deck.w, h: (deck.w * 9) / 16 } : null;
       play(tr, origin);
@@ -304,6 +306,13 @@ export default function Music({ tracks, live, channel, labels: t, num }: { track
       try { localStorage.setItem('zk-shuffle', s ? '0' : '1'); } catch {}
       return !s;
     });
+  };
+  const fullscreen = () => {
+    const el = videoRef.current as (HTMLElement & { webkitRequestFullscreen?: () => void }) | null;
+    if (!el) return;
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+    else el.webkitRequestFullscreen?.();
   };
   const flipMode = () => {
     const d = document.documentElement;
@@ -357,7 +366,6 @@ export default function Music({ tracks, live, channel, labels: t, num }: { track
     <>
       <div className="head">
         <div>
-          <p className="head-num mono">{num}</p>
           <h2><T v={t.title} /></h2>
           <p><T v={t.sub} /></p>
         </div>
@@ -410,7 +418,6 @@ export default function Music({ tracks, live, channel, labels: t, num }: { track
                       }
                     }}
                   />
-                  <span className="idx mono">{String(i + 1).padStart(2, '0')}</span>
                   <span className="play-chip" aria-hidden="true">
                     {tr.videoId ? (
                       <>
@@ -481,18 +488,6 @@ export default function Music({ tracks, live, channel, labels: t, num }: { track
         </div>
 
         <div className="pl-ui pl-full" aria-hidden="true">
-          <div className="pl-row">
-            <div className="pl-title">
-              <p className="t">{current?.title}</p>
-              <p className="s">{current ? sub(current) ?? current.author : null}</p>
-            </div>
-            <button type="button" className="pb" onClick={() => shell.current?.minimize()} aria-label="minimize" title="minimize">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
-            </button>
-            <button type="button" className="pb" onClick={stop} aria-label="close" title="close">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
-            </button>
-          </div>
           <div className="pl-seek">
             <span>{fmt(time.cur)}</span>
             <div className="pl-track" role="slider" tabIndex={0} aria-label="seek" aria-valuemin={0} aria-valuemax={Math.round(time.dur)} aria-valuenow={Math.round(time.cur)} onPointerDown={onSeekDown} onKeyDown={onSeekKey}>
@@ -501,16 +496,12 @@ export default function Music({ tracks, live, channel, labels: t, num }: { track
             </div>
             <span>{fmt(time.dur)}</span>
           </div>
-          <div className="pl-row">
-            <div className="pl-modes">
-              <button type="button" className="mode-btn" style={{ height: 38 }} onClick={flipMode} aria-label="video or audio only">
-                <svg className="i-video" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="14" height="12" rx="2.5" /><path d="m16.5 10.2 5-2.7v9l-5-2.7" /></svg>
-                <svg className="i-audio" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 18V6l11-2v12" /><circle cx="6.5" cy="18" r="2.5" /><circle cx="17.5" cy="16" r="2.5" /></svg>
-                <span className="l-video"><T v={t.video} /></span>
-                <span className="l-audio"><T v={t.audio} /></span>
-              </button>
+          <div className="pl-bar">
+            <div className="pl-title">
+              <p className="t">{current?.title}</p>
+              <p className="s">{current ? sub(current) ?? current.author : null}</p>
             </div>
-            <div className="pl-btns" style={{ marginInline: 'auto' }}>
+            <div className="pl-btns">
               <button type="button" className={`pb${shuffle ? ' on' : ''}`} onClick={flipShuffle} aria-pressed={shuffle} aria-label="shuffle" title="shuffle">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 7h3.5l9 10H21M3 17h3.5l2.6-2.9M14.9 9.9 17.5 7H21M18.5 4 21 7l-2.5 3M18.5 14l2.5 3-2.5 3" /></svg>
               </button>
@@ -524,9 +515,24 @@ export default function Music({ tracks, live, channel, labels: t, num }: { track
               <button type="button" className="pb" onClick={() => step(1)} aria-label="next" title="next">
                 <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3.4 3.2v9.6c0 .5.55.8.97.53l6.03-4.28a.65.65 0 0 0 0-1.1L4.37 3.67a.63.63 0 0 0-.97.53z" /><rect x="11.1" y="3.2" width="1.9" height="9.6" rx=".95" /></svg>
               </button>
+              <button type="button" className="pb mode-pb" onClick={flipMode} aria-label="video or audio only" title="video / audio">
+                <svg className="i-video" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="14" height="12" rx="2.5" /><path d="m16.5 10.2 5-2.7v9l-5-2.7" /></svg>
+                <svg className="i-audio" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 18V6l11-2v12" /><circle cx="6.5" cy="18" r="2.5" /><circle cx="17.5" cy="16" r="2.5" /></svg>
+              </button>
+            </div>
+            <div className="pl-tools">
+              <button type="button" className="pb" onClick={fullscreen} aria-label="fullscreen" title="fullscreen">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
+              </button>
               <a className="pb" href={current?.url} target="_blank" rel="noopener" aria-label="open on YouTube" title="YouTube">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg>
               </a>
+              <button type="button" className="pb" onClick={() => shell.current?.minimize()} aria-label="minimize" title="minimize">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+              </button>
+              <button type="button" className="pb" onClick={stop} aria-label="close" title="close">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+              </button>
             </div>
           </div>
         </div>
