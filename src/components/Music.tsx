@@ -163,8 +163,10 @@ export default function Music({ tracks, live, channel, labels: t, num }: { track
   }, []);
 
   useEffect(() => publishNow(current, playing), [current, playing, publishNow]);
+  const baseTitle = useRef<string | null>(null);
   useEffect(() => {
-    document.title = current ? `▶ ${current.title} · Zeikou` : document.title.replace(/^▶ .* · Zeikou$/, 'Zeikou');
+    if (baseTitle.current === null) baseTitle.current = document.title;
+    document.title = current ? `▶ ${current.title} · Zeikou` : baseTitle.current;
   }, [current]);
 
   const nextTrack = useCallback((dir: 1 | -1) => {
